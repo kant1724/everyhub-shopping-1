@@ -43,6 +43,40 @@
         return ymd(d);
     })();
 
+    /**
+     * 송장번호 기본값.
+     * 마지막으로 저장한 송장번호를 이 브라우저에 기억해 두고, 다음에 입력할 때
+     * 입력칸이 비어 있으면 그 번호 +1 을 미리 채워 준다 (송장은 보통 연번으로 붙인다).
+     * 페이지를 새로 열어도 이어지도록 localStorage 에 두되, 못 쓰는 환경이면 그냥 빈칸이다.
+     */
+    const LAST_INVOICE_KEY = 'orderList.lastInvoiceNo';
+
+    function loadLastInvoiceNo() {
+        try { return localStorage.getItem(LAST_INVOICE_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    function saveLastInvoiceNo(no) {
+        try { localStorage.setItem(LAST_INVOICE_KEY, no); } catch (e) { /* 기억 못 해도 저장은 된다 */ }
+    }
+
+    /**
+     * 끝자리 숫자 부분에 1을 더한다. 문자열로 올림 계산을 하므로
+     * 12자리 이상이어도 정밀도가 깨지지 않고 앞자리 0 도 유지된다.
+     * ('000123' -> '000124', '0999' -> '1000', 'A-0099' -> 'A-0100')
+     * 숫자로 끝나지 않으면 기본값을 만들지 않는다.
+     */
+    function nextInvoiceNo(no) {
+        const m = /^(.*?)(\d+)$/.exec(String(no || '').trim());
+        if (!m) return '';
+        const digits = m[2].split('');
+        let i = digits.length - 1;
+        while (i >= 0) {
+            if (digits[i] === '9') { digits[i] = '0'; i--; }
+            else { digits[i] = String(Number(digits[i]) + 1); break; }
+        }
+        return m[1] + (i < 0 ? '1' : '') + digits.join('');
+    }
+
     const app = Vue.createApp({
         data() {
             return {
@@ -274,7 +308,7 @@
             /* ---------------- 송장번호 ---------------- */
             async openInvoice(o) {
                 this.invoiceModal = o.head;
-                this.invoiceNoInput = '';
+                this.invoiceNoInput = nextInvoiceNo(loadLastInvoiceNo());
                 await this.loadInvoice();
             },
 
@@ -287,13 +321,16 @@
                 if (isNull(this.invoiceNoInput)) { alert('송장번호를 입력하세요.'); return; }
                 if (this.busy) return;
                 this.busy = true;
+                const invoiceNo = String(this.invoiceNoInput).trim();
                 await apiPost('/admin/order_list/insertInvoiceNo', {
                     orderNo: this.invoiceModal.orderNo,
-                    invoiceNo: this.invoiceNoInput
+                    invoiceNo: invoiceNo
                 });
                 this.busy = false;
+                saveLastInvoiceNo(invoiceNo);
                 alert('송장번호가 저장되었습니다.');
-                this.invoiceNoInput = '';
+                // 한 주문에 송장을 여러 개 붙일 때도 바로 다음 번호가 채워진다
+                this.invoiceNoInput = nextInvoiceNo(invoiceNo);
                 await this.loadInvoice();
             },
 

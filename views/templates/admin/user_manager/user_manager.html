@@ -25,6 +25,12 @@
                     </p>
                 </div>
                 <div class="adm-actions">
+                    <button type="button" id="export_excel_all" class="adm-btn" @click="exportAll" :disabled="exporting">
+                        <i class="far fa-file-excel"></i> [[ exporting ? '내려받는 중...' : '전체 다운로드' ]]
+                    </button>
+                    <button type="button" id="export_excel_selected" class="adm-btn" @click="exportSelected">
+                        <i class="far fa-file-excel"></i> 선택 다운로드
+                    </button>
                     <button type="button" class="adm-btn adm-btn-primary" @click="openSms">문자 보내기</button>
                 </div>
             </div>
@@ -130,6 +136,7 @@
     <input type="hidden" id="admin_yn" value="{{adminYn}}">
 
     <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="/static/lib/js-xlsx/xlsx.full.min.js"></script>
     <script src="/static/js/common/utils.js"></script>
     <script src="/static/js/component/vue-layout.js"></script>
     <script src="/static/js/admin/user_manager/user_manager.js"></script>
