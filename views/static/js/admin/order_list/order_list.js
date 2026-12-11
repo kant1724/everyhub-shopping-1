@@ -46,7 +46,7 @@
     /**
      * 송장번호 기본값.
      * 마지막으로 저장한 송장번호를 이 브라우저에 기억해 두고, 다음에 입력할 때
-     * 입력칸이 비어 있으면 그 번호 +1 을 미리 채워 준다 (송장은 보통 연번으로 붙인다).
+     * 입력칸이 비어 있으면 그 번호 +11 을 미리 채워 준다 (송장은 보통 연번으로 붙인다).
      * 페이지를 새로 열어도 이어지도록 localStorage 에 두되, 못 쓰는 환경이면 그냥 빈칸이다.
      */
     const LAST_INVOICE_KEY = 'orderList.lastInvoiceNo';
@@ -60,21 +60,24 @@
     }
 
     /**
-     * 끝자리 숫자 부분에 1을 더한다. 문자열로 올림 계산을 하므로
+     * 끝자리 숫자 부분에 INVOICE_STEP(11)을 더한다. 문자열로 올림 계산을 하므로
      * 12자리 이상이어도 정밀도가 깨지지 않고 앞자리 0 도 유지된다.
-     * ('000123' -> '000124', '0999' -> '1000', 'A-0099' -> 'A-0100')
+     * ('000123' -> '000134', '0995' -> '1006', 'A-0099' -> 'A-0110')
      * 숫자로 끝나지 않으면 기본값을 만들지 않는다.
      */
+    const INVOICE_STEP = 11;
+
     function nextInvoiceNo(no) {
         const m = /^(.*?)(\d+)$/.exec(String(no || '').trim());
         if (!m) return '';
-        const digits = m[2].split('');
-        let i = digits.length - 1;
-        while (i >= 0) {
-            if (digits[i] === '9') { digits[i] = '0'; i--; }
-            else { digits[i] = String(Number(digits[i]) + 1); break; }
+        const digits = m[2].split('').map(Number);
+        let carry = INVOICE_STEP;
+        for (let i = digits.length - 1; i >= 0 && carry > 0; i--) {
+            const sum = digits[i] + carry;
+            digits[i] = sum % 10;
+            carry = Math.floor(sum / 10);
         }
-        return m[1] + (i < 0 ? '1' : '') + digits.join('');
+        return m[1] + (carry > 0 ? String(carry) : '') + digits.join('');
     }
 
     const app = Vue.createApp({
